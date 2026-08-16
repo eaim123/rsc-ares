@@ -1,5 +1,0 @@
-root
-admin
-student
-test
-lab

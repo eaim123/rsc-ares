@@ -7,3 +7,10 @@ build/
 dist/
 build-deb/
 .pytest_cache/
+# Backups locales
+backups/
+*.backup-*
+*.before-*
+*.working
+# Archivos locales de pruebas
+pruebas/
