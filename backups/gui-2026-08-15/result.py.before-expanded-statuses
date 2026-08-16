@@ -1,0 +1,28 @@
+"""
+Authentication result models for RSC BruteLab.
+"""
+
+from dataclasses import dataclass
+from enum import Enum
+
+
+class AuthenticationStatus(
+    str,
+    Enum,
+):
+    VALID = "valid"
+    INVALID = "invalid"
+    ERROR = "error"
+    BLOCKED = "blocked"
+    CANCELLED = "cancelled"
+
+
+@dataclass
+class AuthenticationResult:
+    service: str
+    host: str
+    port: int
+    username: str
+    password: str
+    status: AuthenticationStatus
+    message: str = ""

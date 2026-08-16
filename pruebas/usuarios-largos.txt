@@ -1,0 +1,10 @@
+root
+admin
+student
+test
+lab
+guest
+operator
+support
+backup
+demo

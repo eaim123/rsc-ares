@@ -1,0 +1,33 @@
+[build-system]
+requires = [
+    "setuptools>=68",
+    "wheel",
+]
+build-backend = "setuptools.build_meta"
+
+
+[project]
+name = "rsc-brutelab"
+version = "0.1.0"
+
+description = "RSC BruteLab - Multi-Protocol Authentication Laboratory"
+
+readme = "README.md"
+
+requires-python = ">=3.11"
+
+dependencies = [
+    "typer>=0.12",
+    "rich>=13",
+    "PySide6>=6.8",
+]
+
+
+[project.scripts]
+rsc-brutelab = "rsc_brutelab.cli.main:app"
+rsc-brutelab-gui = "rsc_brutelab.gui.main:main"
+
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["rsc_brutelab*"]
