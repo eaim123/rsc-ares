@@ -23,7 +23,7 @@ DEBIAN_DIR="$PACKAGE_ROOT/DEBIAN"
 DEB="$DIST_DIR/${APP}_${VERSION}_${ARCH}.deb"
 
 echo "============================================"
-echo "RSC BRUTELAB - BUILD DEB"
+echo "RSC ARES - BUILD DEB"
 echo "============================================"
 
 echo
@@ -315,7 +315,7 @@ sha256sum "$DEB" \
 
 echo
 echo "============================================"
-echo "OK - RSC BRUTELAB DEB CREADO"
+echo "OK - RSC ARES DEB CREADO"
 echo "============================================"
 
 ls -lh \
@@ -363,5 +363,5 @@ dpkg-deb -c "$DEB" \
 
 echo
 echo "============================================"
-echo "RSC BRUTELAB $VERSION LISTO PARA PROBAR"
+echo "RSC ARES $VERSION LISTO PARA PROBAR"
 echo "============================================"
