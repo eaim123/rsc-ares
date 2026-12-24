@@ -27,7 +27,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         default_port=22,
         description="Secure Shell authentication.",
         options={
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 
@@ -37,7 +37,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         default_port=21,
         description="FTP authentication.",
         options={
-            "timeout": 5.0,
+            "timeout": 2.0,
             "passive": True,
         },
     ),
@@ -50,7 +50,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         options={
             "scheme": "http",
             "path": "/",
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 
@@ -65,7 +65,7 @@ SERVICES: dict[str, ServiceDefinition] = {
             "method": "POST",
             "username_field": "username",
             "password_field": "password",
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 
@@ -75,9 +75,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         default_port=23,
         description="Telnet authentication.",
         options={
-            "username_prompt": "login:",
-            "password_prompt": "Password:",
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 
@@ -88,7 +86,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         description="MySQL authentication.",
         options={
             "database": "",
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 
@@ -100,7 +98,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         options={
             "scheme": "ldap",
             "dn_template": "cn={user},dc=rsc,dc=lab",
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 
@@ -111,7 +109,7 @@ SERVICES: dict[str, ServiceDefinition] = {
         description="PostgreSQL authentication.",
         options={
             "database": "postgres",
-            "timeout": 5.0,
+            "timeout": 2.0,
         },
     ),
 }

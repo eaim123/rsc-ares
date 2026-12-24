@@ -14,3 +14,4 @@ backups/
 *.working
 # Archivos locales de pruebas
 pruebas/
+lab_passwords.txt

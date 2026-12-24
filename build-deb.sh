@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-APP="rsc-brutelab"
+APP="rsc-ares"
 VERSION="0.1.0"
 ARCH="amd64"
 
@@ -11,7 +11,7 @@ BUILD_ROOT="$PROJECT_DIR/build-deb"
 PACKAGE_ROOT="$BUILD_ROOT/${APP}_${VERSION}_${ARCH}"
 DIST_DIR="$PROJECT_DIR/dist"
 
-APP_ROOT="$PACKAGE_ROOT/opt/rsc-brutelab"
+APP_ROOT="$PACKAGE_ROOT/opt/rsc-ares"
 APP_DIR="$APP_ROOT/app"
 WHEEL_DIR="$APP_ROOT/wheels"
 
@@ -114,87 +114,87 @@ rm -rf "$BUILD_VENV"
 echo
 echo "===== LANZADOR CLI ====="
 
-cat > "$BIN_DIR/rsc-brutelab" <<'LAUNCHER'
+cat > "$BIN_DIR/rsc-ares" <<'LAUNCHER'
 #!/bin/sh
 
-export PYTHONPATH="/opt/rsc-brutelab/app${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="/opt/rsc-ares/app${PYTHONPATH:+:$PYTHONPATH}"
 
-exec /opt/rsc-brutelab/venv/bin/python \
+exec /opt/rsc-ares/venv/bin/python \
     -c 'from rsc_brutelab.cli.main import app; app()' \
     "$@"
 LAUNCHER
 
-chmod 755 "$BIN_DIR/rsc-brutelab"
+chmod 755 "$BIN_DIR/rsc-ares"
 
 echo
 echo "===== LANZADOR GUI ====="
 
-cat > "$BIN_DIR/rsc-brutelab-gui" <<'LAUNCHER'
+cat > "$BIN_DIR/rsc-ares-gui" <<'LAUNCHER'
 #!/bin/sh
 
-export PYTHONPATH="/opt/rsc-brutelab/app${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="/opt/rsc-ares/app${PYTHONPATH:+:$PYTHONPATH}"
 
-exec /opt/rsc-brutelab/venv/bin/python \
+exec /opt/rsc-ares/venv/bin/python \
     -c 'from rsc_brutelab.gui.launcher import main; main()'
 LAUNCHER
 
-chmod 755 "$BIN_DIR/rsc-brutelab-gui"
+chmod 755 "$BIN_DIR/rsc-ares-gui"
 
 echo
 echo "===== LANZADOR GUI DEBUG ====="
 
-cat > "$BIN_DIR/rsc-brutelab-gui-debug" <<'LAUNCHER'
+cat > "$BIN_DIR/rsc-ares-gui-debug" <<'LAUNCHER'
 #!/bin/sh
 
-export PYTHONPATH="/opt/rsc-brutelab/app${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="/opt/rsc-ares/app${PYTHONPATH:+:$PYTHONPATH}"
 
-exec /opt/rsc-brutelab/venv/bin/python \
+exec /opt/rsc-ares/venv/bin/python \
     -c 'from rsc_brutelab.gui.main import main; main()'
 LAUNCHER
 
-chmod 755 "$BIN_DIR/rsc-brutelab-gui-debug"
+chmod 755 "$BIN_DIR/rsc-ares-gui-debug"
 
 echo
 echo "===== DESKTOP ENTRY ====="
 
-cat > "$DESKTOP_DIR/rsc-brutelab.desktop" <<'DESKTOP'
+cat > "$DESKTOP_DIR/rsc-ares.desktop" <<'DESKTOP'
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=RSC BruteLab
+Name=RSC Ares
 GenericName=Authentication Laboratory
 Comment=Multi-Protocol Authentication Laboratory
-Exec=rsc-brutelab-gui
-Icon=rsc-brutelab
+Exec=rsc-ares-gui
+Icon=rsc-ares
 Terminal=false
 Categories=Education;Network;Security;
 StartupNotify=true
-Keywords=RSC;BruteLab;Authentication;SSH;FTP;Security;Laboratory;
+Keywords=RSC;Ares;Authentication;SSH;FTP;Security;Laboratory;
 DESKTOP
 
-chmod 644 "$DESKTOP_DIR/rsc-brutelab.desktop"
+chmod 644 "$DESKTOP_DIR/rsc-ares.desktop"
 
 echo
 echo "===== ICONO ====="
 
 cp \
-    "$PROJECT_DIR/rsc_brutelab/assets/rsc-brutelab.png" \
-    "$ICON_DIR/rsc-brutelab.png"
+    "$PROJECT_DIR/rsc_brutelab/assets/rsc-ares.png" \
+    "$ICON_DIR/rsc-ares.png"
 
-chmod 644 "$ICON_DIR/rsc-brutelab.png"
+chmod 644 "$ICON_DIR/rsc-ares.png"
 
 echo
 echo "===== CONTROL ====="
 
 cat > "$DEBIAN_DIR/control" <<EOF
-Package: rsc-brutelab
+Package: rsc-ares
 Version: $VERSION
 Section: education
 Priority: optional
 Architecture: $ARCH
 Maintainer: Eddy Infante M
 Depends: python3 (>= 3.11), python3-venv, libxcb-cursor0
-Description: RSC BruteLab - Multi-Protocol Authentication Laboratory
+Description: RSC Ares - Multi-Protocol Authentication Laboratory
  Herramienta educativa para realizar pruebas controladas de
  autenticacion sobre servicios y objetivos autorizados.
  .
@@ -211,11 +211,11 @@ cat > "$DEBIAN_DIR/postinst" <<'POSTINST'
 
 set -e
 
-APP_ROOT="/opt/rsc-brutelab"
+APP_ROOT="/opt/rsc-ares"
 VENV="$APP_ROOT/venv"
 WHEEL_DIR="$APP_ROOT/wheels"
 
-echo "Configurando entorno Python de RSC BruteLab..."
+echo "Configurando entorno Python de RSC Ares..."
 
 if [ ! -x /usr/bin/python3 ]; then
     echo "ERROR: Python 3 no está disponible."
@@ -223,7 +223,7 @@ if [ ! -x /usr/bin/python3 ]; then
 fi
 
 if [ ! -d "$WHEEL_DIR" ]; then
-    echo "ERROR: no se encontraron las dependencias de RSC BruteLab."
+    echo "ERROR: no se encontraron las dependencias de RSC Ares."
     exit 1
 fi
 
@@ -240,9 +240,9 @@ rm -rf "$VENV"
     "PySide6==6.11.2" \
     "paramiko==5.0.0"
 
-chmod 755 /usr/bin/rsc-brutelab
-chmod 755 /usr/bin/rsc-brutelab-gui
-chmod 755 /usr/bin/rsc-brutelab-gui-debug
+chmod 755 /usr/bin/rsc-ares
+chmod 755 /usr/bin/rsc-ares-gui
+chmod 755 /usr/bin/rsc-ares-gui-debug
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database \
@@ -258,7 +258,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
         >/dev/null 2>&1 || true
 fi
 
-echo "RSC BruteLab configurado con:"
+echo "RSC Ares configurado con:"
 "$VENV/bin/python" --version
 
 exit 0
@@ -359,7 +359,7 @@ echo
 echo "===== WHEELS ====="
 
 dpkg-deb -c "$DEB" \
-    | grep '/opt/rsc-brutelab/wheels/'
+    | grep '/opt/rsc-ares/wheels/'
 
 echo
 echo "============================================"

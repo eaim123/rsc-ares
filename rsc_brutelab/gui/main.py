@@ -1,5 +1,5 @@
 """
-RSC BruteLab GUI.
+RSC Ares GUI.
 
 Dynamic graphical interface for configuring controlled
 authentication laboratory tests.
@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QThread, Qt, Signal, Slot
-from PySide6.QtGui import QIcon
+from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -63,6 +63,28 @@ from rsc_brutelab.core.services import (
 from rsc_brutelab.version import __version__
 
 
+import ipaddress
+
+
+def ensure_private_target(host: str) -> None:
+    """Permite solo IPs privadas, loopback, link-local o localhost."""
+    h = host.strip().lower()
+    if h == "localhost":
+        return
+    try:
+        ip = ipaddress.ip_address(h)
+    except ValueError:
+        raise ValueError(
+            "Solo se permiten IPs privadas o 'localhost'. "
+            "Escriba una IP privada, por ejemplo 192.168.x.x."
+        )
+    if not (ip.is_private or ip.is_loopback or ip.is_link_local):
+        raise ValueError(
+            f"La IP {h} es pública y no está permitida. "
+            "RSC Ares solo prueba objetivos privados de laboratorio."
+        )
+
+
 class SimulationWorker(QObject):
 
     result_ready = Signal(object)
@@ -84,6 +106,7 @@ class SimulationWorker(QObject):
 
         self.service = service
         self.host = host
+        ensure_private_target(host)
         self.port = port
         self.users = users
         self.passwords = passwords
@@ -126,10 +149,10 @@ class SimulationWorker(QObject):
 
                     attempt += 1
 
-                    if self.service == "ssh":
+                    if self.service in ("ssh", "telnet", "ftp"):
 
                         engine = get_engine(
-                            "ssh"
+                            self.service
                         )
 
                         result = engine.authenticate(
@@ -142,31 +165,14 @@ class SimulationWorker(QObject):
 
                     else:
 
-                        # Los demás protocolos continúan
-                        # simulados hasta implementar su motor.
-                        if (
-                            username == "admin"
-                            and password == "admin123"
-                        ):
-                            status = AuthenticationStatus.VALID
-                            message = "Credencial válida simulada."
-
-                        elif attempt % 7 == 0:
-                            status = AuthenticationStatus.TIMEOUT
-                            message = "Timeout simulado."
-
-                        else:
-                            status = AuthenticationStatus.INVALID
-                            message = "Credencial inválida simulada."
-
                         result = AuthenticationResult(
                             service=self.service,
                             host=self.host,
                             port=self.port,
                             username=username,
                             password=password,
-                            status=status,
-                            message=message,
+                            status=AuthenticationStatus.ERROR,
+                            message="Motor no implementado para este servicio.",
                         )
 
                     self.result_ready.emit(
@@ -219,13 +225,13 @@ class BruteLabWindow(QMainWindow):
         self.worker = None
 
         self.setWindowTitle(
-            f"RSC BruteLab {__version__}"
+            f"RSC Ares {__version__}"
         )
 
         self.logo_path = (
             Path(__file__).resolve().parents[1]
             / "assets"
-            / "rsc-brutelab.png"
+            / "rsc-ares.png"
         )
 
         if self.logo_path.exists():
@@ -331,8 +337,27 @@ class BruteLabWindow(QMainWindow):
         # HEADER
         # -----------------------------------------------------
 
+
+        # RSC Ares - Header artwork
+        ares_logo = QLabel()
+        ares_logo.setObjectName("aresLogo")
+        ares_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        pixmap = QPixmap(str(self.logo_path))
+
+        if not pixmap.isNull():
+            ares_logo.setPixmap(
+                pixmap.scaled(
+                    320,
+                    165,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+            )
+
+
         title = QLabel(
-            "RSC BruteLab"
+            "RSC Ares"
         )
 
         title.setObjectName(
@@ -340,7 +365,7 @@ class BruteLabWindow(QMainWindow):
         )
 
         subtitle = QLabel(
-            "Multi-Protocol Authentication Laboratory"
+            "Multi-Protocol Brute Force Laboratory"
         )
 
         subtitle.setObjectName(
@@ -356,23 +381,40 @@ class BruteLabWindow(QMainWindow):
             "warningLabel"
         )
 
-        root.addWidget(
-            title
+        header_layout = QHBoxLayout()
+        header_layout.setSpacing(20)
+
+        header_text = QVBoxLayout()
+        header_text.setSpacing(6)
+
+        header_text.addStretch()
+        header_text.addWidget(title)
+        header_text.addWidget(subtitle)
+        header_text.addStretch()
+
+        header_layout.addLayout(header_text, 1)
+
+        header_layout.addWidget(
+            ares_logo,
+            0,
+            Qt.AlignmentFlag.AlignVCenter
         )
 
-        root.addWidget(
-            subtitle
-        )
+        header_layout.addStretch(1)
 
-        root.addWidget(
-            warning
-        )
+        root.addLayout(header_layout)
+
+        warning.hide()
 
         # -----------------------------------------------------
         # MAIN GRID
         # -----------------------------------------------------
 
         grid = QGridLayout()
+
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 3)
+
 
         grid.setHorizontalSpacing(
             16
@@ -509,6 +551,10 @@ class BruteLabWindow(QMainWindow):
             self._select_users_file
         )
 
+        self.service_combo.currentIndexChanged.connect(
+            self._update_user_fields
+        )
+
         self.password_edit = QLineEdit()
 
         self.password_edit.setPlaceholderText(
@@ -616,6 +662,7 @@ class BruteLabWindow(QMainWindow):
         self.options_box = QGroupBox(
             "Opciones específicas del servicio"
         )
+        self.options_box.hide()
 
         self.options_layout = QFormLayout(
             self.options_box
@@ -634,6 +681,10 @@ class BruteLabWindow(QMainWindow):
         execution_box = QGroupBox(
             "Ejecución"
         )
+
+        execution_box.hide()
+
+        execution_box.hide()
 
         execution_layout = QFormLayout(
             execution_box
@@ -655,7 +706,7 @@ class BruteLabWindow(QMainWindow):
         )
 
         self.timeout_spin.setValue(
-            5.0
+            2.0
         )
 
         self.timeout_spin.setSuffix(
@@ -678,7 +729,7 @@ class BruteLabWindow(QMainWindow):
         )
 
         self.delay_spin.setValue(
-            0.5
+            0.0
         )
 
         self.delay_spin.setSuffix(
@@ -712,11 +763,6 @@ class BruteLabWindow(QMainWindow):
         execution_layout.addRow(
             "Pausa:",
             self.delay_spin,
-        )
-
-        execution_layout.addRow(
-            "Workers:",
-            self.workers_spin,
         )
 
         execution_layout.addRow(
@@ -910,10 +956,15 @@ class BruteLabWindow(QMainWindow):
         actions.addWidget(
             self.pause_button
         )
-
         actions.addWidget(
             self.stop_button
         )
+
+        self.clear_button = QPushButton("Limpiar")
+
+        self.clear_button.clicked.connect(self._clear_results)
+
+        actions.addWidget(self.clear_button)
 
         actions.addStretch()
 
@@ -1004,6 +1055,7 @@ class BruteLabWindow(QMainWindow):
             ]
         )
 
+        self.results_table.hide()
         self.results_table.setAlternatingRowColors(
             True
         )
@@ -1040,6 +1092,7 @@ class BruteLabWindow(QMainWindow):
             0,
             3,
         )
+        self.valid_credentials_table.setVisible(self.valid_credentials_table.rowCount() > 0)
 
         self.valid_credentials_table.setHorizontalHeaderLabels(
             [
@@ -1100,7 +1153,7 @@ class BruteLabWindow(QMainWindow):
         )
 
         footer_title = QLabel(
-            "RSC BruteLab"
+            "RSC Ares"
         )
 
         footer_title.setObjectName(
@@ -1164,9 +1217,19 @@ class BruteLabWindow(QMainWindow):
             footer_notice
         )
 
-        root.addWidget(
-            footer
-        )
+        central = self.centralWidget()
+
+        container = QWidget()
+        container_layout = QVBoxLayout(container)
+        container_layout.setContentsMargins(0, 0, 0, 0)
+        container_layout.setSpacing(0)
+
+        central = self.takeCentralWidget()
+
+        container_layout.addWidget(central, 1)
+        container_layout.addWidget(footer, 0)
+
+        self.setCentralWidget(container)
 
         # -----------------------------------------------------
         # STATUS
@@ -1204,6 +1267,9 @@ class BruteLabWindow(QMainWindow):
         self.service_combo.clear()
 
         for key, service in SERVICES.items():
+
+            if key not in ("ssh", "telnet", "ftp"):
+                continue
 
             self.service_combo.addItem(
                 service.name,
@@ -1393,8 +1459,6 @@ class BruteLabWindow(QMainWindow):
             "username_field": "Campo usuario:",
             "password_field": "Campo contraseña:",
             "passive": "Modo pasivo:",
-            "username_prompt": "Prompt usuario:",
-            "password_prompt": "Prompt contraseña:",
             "database": "Base de datos:",
             "dn_template": "Plantilla DN:",
         }
@@ -1454,6 +1518,36 @@ class BruteLabWindow(QMainWindow):
     # ESTIMATION
     # =========================================================
 
+    def _update_user_fields(
+        self,
+        *_args,
+    ) -> None:
+
+        if self.service_combo.count() == 0:
+            return
+
+        telnet = False
+
+        for widget in (
+            self.user_edit,
+            self.users_file_edit,
+            self.users_button,
+        ):
+            widget.setEnabled(
+                not telnet
+            )
+
+        if telnet:
+            self.user_edit.clear()
+            self.users_file_edit.clear()
+            self.user_edit.setPlaceholderText(
+                "No aplica en Telnet (solo contraseña)"
+            )
+        else:
+            self.user_edit.setPlaceholderText(
+                "Usuario individual opcional"
+            )
+
     def _credential_values(
         self,
     ) -> tuple[
@@ -1461,8 +1555,11 @@ class BruteLabWindow(QMainWindow):
         list[str],
     ]:
 
-        users = build_values(
-            self.user_edit.text().strip()
+        if self._current_service().key == "telnet" and not self.user_edit.text().strip() and not self.users_file_edit.text().strip():
+            users = [""]
+        else:
+            users = build_values(
+                self.user_edit.text().strip()
             or None,
             self.users_file_edit.text().strip()
             or None,
@@ -1538,7 +1635,7 @@ class BruteLabWindow(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "RSC BruteLab",
+                "RSC Ares",
                 "Debe especificar un objetivo.",
             )
 
@@ -1554,7 +1651,7 @@ class BruteLabWindow(QMainWindow):
 
             QMessageBox.critical(
                 self,
-                "RSC BruteLab",
+                "RSC Ares",
                 str(exc),
             )
 
@@ -1564,7 +1661,7 @@ class BruteLabWindow(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "RSC BruteLab",
+                "RSC Ares",
                 "Debe indicar al menos un usuario "
                 "o seleccionar una lista de usuarios.",
             )
@@ -1575,7 +1672,7 @@ class BruteLabWindow(QMainWindow):
 
             QMessageBox.warning(
                 self,
-                "RSC BruteLab",
+                "RSC Ares",
                 "Debe indicar al menos una contraseña "
                 "o seleccionar una lista de contraseñas.",
             )
@@ -1604,8 +1701,7 @@ class BruteLabWindow(QMainWindow):
                 f"Usuarios: {len(users)}\n"
                 f"Contraseñas: {len(passwords)}\n"
                 f"Combinaciones: {combinations}\n\n"
-                "Los motores de autenticación todavía "
-                "no están activos."
+                "Listo para iniciar la prueba."
             ),
         )
 
@@ -1633,7 +1729,7 @@ class BruteLabWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.critical(
                 self,
-                "RSC BruteLab",
+                "RSC Ares",
                 str(exc),
             )
             return
@@ -1883,7 +1979,15 @@ class BruteLabWindow(QMainWindow):
 
         self.result_attempts += 1
 
+        if result.status == AuthenticationStatus.PROTOCOL_ERROR and "pide usuario" in result.message:
+            QMessageBox.warning(self, "Falta usuario", result.message)
         if result.status == AuthenticationStatus.VALID:
+            QMessageBox.information(
+                self,
+                "Credencial válida",
+                f"Usuario: {result.username}\n"
+                f"Contraseña: {result.password}",
+            )
 
             self.result_valid += 1
 
@@ -1932,7 +2036,7 @@ class BruteLabWindow(QMainWindow):
     ) -> None:
 
         self.attempts_label.setText(
-            f"Intentos: {self.result_attempts:,}"
+            f"Contraseñas probadas: {self.result_attempts:,}"
         )
 
         self.valid_label.setText(
@@ -1946,10 +2050,18 @@ class BruteLabWindow(QMainWindow):
         self.errors_label.setText(
             f"Errores: {self.result_errors:,}"
         )
+        self.invalid_label.hide()
+        self.errors_label.hide()
+        self.valid_credentials_table.setVisible(self.valid_credentials_table.rowCount() > 0)
 
     def _clear_results(
         self,
     ) -> None:
+
+        self.user_edit.clear()
+        self.password_edit.clear()
+        self.users_file_edit.clear()
+        self.passwords_file_edit.clear()
 
         self.results_table.setRowCount(
             0
@@ -2031,25 +2143,25 @@ class BruteLabWindow(QMainWindow):
         self.setStyleSheet(
             """
             QMainWindow {
-                background-color: #070b10;
+                background-color: #090709;
             }
 
             QScrollArea {
                 border: 0;
-                background-color: #070b10;
+                background-color: #090709;
             }
 
             QWidget#scrollContent {
-                background-color: #070b10;
+                background-color: #090709;
             }
 
             QFrame#footer {
-                background-color: #20252d;
-                border-top: 1px solid #3a4653;
+                background-color: #171014;
+                border-top: 1px solid #40262b;
             }
 
             QLabel#footerTitle {
-                color: #8ecbff;
+                color: #c49a65;
                 font-size: 12px;
                 font-weight: bold;
             }
@@ -2065,19 +2177,19 @@ class BruteLabWindow(QMainWindow):
             }
 
             QScrollBar:vertical {
-                background: #080d12;
+                background: #0d090b;
                 width: 14px;
                 margin: 0;
             }
 
             QScrollBar::handle:vertical {
-                background: #314453;
+                background: #573038;
                 min-height: 35px;
                 border-radius: 6px;
             }
 
             QScrollBar::handle:vertical:hover {
-                background: #35b7ff;
+                background: #ff4545;
             }
 
             QScrollBar::add-line:vertical,
@@ -2091,7 +2203,7 @@ class BruteLabWindow(QMainWindow):
             }
 
             QLabel#mainTitle {
-                color: #35b7ff;
+                color: #ff4545;
                 font-size: 28px;
                 font-weight: bold;
             }
@@ -2116,8 +2228,8 @@ class BruteLabWindow(QMainWindow):
             }
 
             QGroupBox {
-                background-color: #0d141c;
-                border: 1px solid #263746;
+                background-color: #171014;
+                border: 1px solid #40262b;
                 border-radius: 8px;
                 margin-top: 12px;
                 padding: 12px;
@@ -2128,15 +2240,15 @@ class BruteLabWindow(QMainWindow):
                 subcontrol-origin: margin;
                 left: 12px;
                 padding: 0 5px;
-                color: #35b7ff;
+                color: #ff4545;
             }
 
             QLineEdit,
             QComboBox,
             QSpinBox,
             QDoubleSpinBox {
-                background-color: #080d12;
-                border: 1px solid #314453;
+                background-color: #0d090b;
+                border: 1px solid #573038;
                 border-radius: 5px;
                 padding: 7px;
                 min-height: 20px;
@@ -2146,19 +2258,53 @@ class BruteLabWindow(QMainWindow):
             QComboBox:focus,
             QSpinBox:focus,
             QDoubleSpinBox:focus {
-                border: 1px solid #35b7ff;
+                border: 1px solid #ff4545;
+            }
+
+
+
+            QComboBox {
+                combobox-popup: 0;
+            }
+
+            QComboBoxPrivateContainer {
+                background-color: #171014;
+                border: 1px solid #573038;
+                padding: 0px;
+                margin: 0px;
+            }
+
+            QComboBox QAbstractItemView {
+                background-color: #171014;
+                color: #e8edf2;
+                border: 1px solid #573038;
+                selection-background-color: #a51e26;
+                selection-color: #ffffff;
+                outline: 0;
+            }
+
+            QComboBox QAbstractItemView::item {
+                background-color: #171014;
+                color: #e8edf2;
+                min-height: 28px;
+                padding: 5px;
+            }
+
+            QComboBox QAbstractItemView::item:selected {
+                background-color: #a51e26;
+                color: #ffffff;
             }
 
             QPushButton {
-                background-color: #15212b;
-                border: 1px solid #385064;
+                background-color: #29171c;
+                border: 1px solid #69343b;
                 border-radius: 6px;
                 padding: 8px 14px;
             }
 
             QPushButton:hover {
-                border-color: #35b7ff;
-                background-color: #192b39;
+                border-color: #ff4545;
+                background-color: #402027;
             }
 
             QPushButton:disabled {
@@ -2168,33 +2314,33 @@ class BruteLabWindow(QMainWindow):
             }
 
             QPushButton#primaryButton {
-                background-color: #087db8;
-                border-color: #35b7ff;
+                background-color: #a51e26;
+                border-color: #ff4545;
                 color: white;
                 font-weight: bold;
             }
 
             QPushButton#primaryButton:hover {
-                background-color: #0998df;
+                background-color: #c62828;
             }
 
             QTableWidget {
-                background-color: #080d12;
-                alternate-background-color: #0d151d;
-                border: 1px solid #263746;
-                gridline-color: #263746;
+                background-color: #0d090b;
+                alternate-background-color: #171014;
+                border: 1px solid #40262b;
+                gridline-color: #40262b;
             }
 
             QHeaderView::section {
-                background-color: #121e28;
+                background-color: #29171c;
                 color: #bcd0df;
                 padding: 7px;
                 border: 0;
-                border-right: 1px solid #263746;
+                border-right: 1px solid #40262b;
             }
 
             QStatusBar {
-                background-color: #05090d;
+                background-color: #090709;
                 color: #8fa3b3;
             }
             """
@@ -2208,7 +2354,7 @@ def main() -> None:
     )
 
     app.setApplicationName(
-        "RSC BruteLab"
+        "RSC Ares"
     )
 
     window = BruteLabWindow()

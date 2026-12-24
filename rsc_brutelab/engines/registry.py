@@ -12,6 +12,10 @@ from rsc_brutelab.engines.ftp import (
     FTPAuthenticationEngine,
 )
 
+from rsc_brutelab.engines.telnet import (
+    TelnetAuthenticationEngine,
+)
+
 
 ENGINE_REGISTRY: dict[
     str,
@@ -53,4 +57,10 @@ register_engine(
 register_engine(
     "ftp",
     FTPAuthenticationEngine,
+)
+
+
+register_engine(
+    "telnet",
+    TelnetAuthenticationEngine,
 )

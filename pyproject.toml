@@ -7,10 +7,10 @@ build-backend = "setuptools.build_meta"
 
 
 [project]
-name = "rsc-brutelab"
+name = "rsc-ares"
 version = "0.1.0"
 
-description = "RSC BruteLab - Multi-Protocol Authentication Laboratory"
+description = "RSC Ares - Multi-Protocol Authentication Laboratory"
 
 readme = "README.md"
 
@@ -25,9 +25,9 @@ dependencies = [
 
 
 [project.scripts]
-rsc-brutelab = "rsc_brutelab.cli.main:app"
-rsc-brutelab-gui = "rsc_brutelab.gui.launcher:main"
-rsc-brutelab-gui-debug = "rsc_brutelab.gui.main:main"
+rsc-ares = "rsc_brutelab.cli.main:app"
+rsc-ares-gui = "rsc_brutelab.gui.launcher:main"
+rsc-ares-gui-debug = "rsc_brutelab.gui.main:main"
 
 
 [tool.setuptools.packages.find]
